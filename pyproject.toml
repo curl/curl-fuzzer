@@ -122,7 +122,7 @@ line-ending = "auto"
 
 [tool.uv]
 # renovate: datasource=github-releases depName=astral-sh/uv
-required-version = "==0.13.10"
+required-version = "==0.13.13"
 
 [tool.uv.dependency-groups]
 # Introspector's tree-sitter 0.27 requires Python 3.11+, but the tools still
