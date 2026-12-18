@@ -147,6 +147,19 @@ void TestRecoverableErrorDoesNotPoison() {
   nghttp2_session_callbacks_del(callbacks);
 }
 
+void TestMissingStreamDoesNotPoison() {
+  nghttp2_session_callbacks *callbacks = NewCallbacks();
+  nghttp2_session *session = NewSession(callbacks);
+
+  Expect(nghttp2_session_get_stream_local_close(session, 1) == -1,
+         "missing stream did not return -1");
+  Expect(nghttp2_session_want_read(session) != 0,
+         "missing stream poisoned the session");
+
+  nghttp2_session_del(session);
+  nghttp2_session_callbacks_del(callbacks);
+}
+
 void TestFatalSessionCanBeDeletedAndAddressReused() {
   nghttp2_session_callbacks *callbacks = NewCallbacks();
   FixedArena arena;
@@ -166,14 +179,18 @@ void TestFatalSessionCanBeDeletedAndAddressReused() {
   nghttp2_session_callbacks_del(callbacks);
 }
 
-void ViolateContract() {
+void ViolateContract(bool query_local_close) {
   nghttp2_session_callbacks *callbacks = NewCallbacks();
   nghttp2_session *session = NewSession(callbacks);
   PoisonWithCallbackFailure(session);
-  (void)nghttp2_session_want_read(session);
+  if (query_local_close) {
+    (void)nghttp2_session_get_stream_local_close(session, 1);
+  } else {
+    (void)nghttp2_session_want_read(session);
+  }
 }
 
-void TestUseAfterFatalAbortsWithDiagnostic() {
+void TestUseAfterFatalAbortsWithDiagnostic(bool query_local_close) {
   int diagnostic_pipe[2];
   Expect(pipe(diagnostic_pipe) == 0, "could not create diagnostic pipe");
   std::fflush(nullptr);
@@ -186,7 +203,7 @@ void TestUseAfterFatalAbortsWithDiagnostic() {
       _exit(90);
     }
     close(diagnostic_pipe[1]);
-    ViolateContract();
+    ViolateContract(query_local_close);
     _exit(91);
   }
 
@@ -220,8 +237,10 @@ void TestUseAfterFatalAbortsWithDiagnostic() {
       std::to_string(NGHTTP2_ERR_CALLBACK_FAILURE);
   Expect(diagnostic.find(expected_fatal) != std::string::npos,
          "contract diagnostic omitted the fatal API and result");
-  Expect(diagnostic.find("nghttp2_session_want_read called") !=
-             std::string::npos,
+  const char *attempted_api =
+      query_local_close ? "nghttp2_session_get_stream_local_close called"
+                        : "nghttp2_session_want_read called";
+  Expect(diagnostic.find(attempted_api) != std::string::npos,
          "contract diagnostic omitted the attempted API");
 }
 
@@ -229,7 +248,9 @@ void TestUseAfterFatalAbortsWithDiagnostic() {
 
 int main() {
   TestRecoverableErrorDoesNotPoison();
+  TestMissingStreamDoesNotPoison();
   TestFatalSessionCanBeDeletedAndAddressReused();
-  TestUseAfterFatalAbortsWithDiagnostic();
+  TestUseAfterFatalAbortsWithDiagnostic(false);
+  TestUseAfterFatalAbortsWithDiagnostic(true);
   return 0;
 }
