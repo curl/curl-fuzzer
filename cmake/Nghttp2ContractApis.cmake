@@ -9,6 +9,7 @@ set(NGHTTP2_CONTRACT_WRAPPED_APIS
     nghttp2_session_get_remote_window_size
     nghttp2_session_get_stream_effective_local_window_size
     nghttp2_session_get_stream_effective_recv_data_length
+    nghttp2_session_get_stream_local_close
     nghttp2_session_get_stream_remote_window_size
     nghttp2_session_get_stream_user_data
     nghttp2_session_mem_recv

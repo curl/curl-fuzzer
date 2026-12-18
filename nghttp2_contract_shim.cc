@@ -143,6 +143,8 @@ extern "C" decltype(nghttp2_session_get_stream_effective_local_window_size)
     __real_nghttp2_session_get_stream_effective_local_window_size;
 extern "C" decltype(nghttp2_session_get_stream_effective_recv_data_length)
     __real_nghttp2_session_get_stream_effective_recv_data_length;
+extern "C" decltype(nghttp2_session_get_stream_local_close)
+    __real_nghttp2_session_get_stream_local_close;
 extern "C" decltype(nghttp2_session_get_stream_remote_window_size)
     __real_nghttp2_session_get_stream_remote_window_size;
 extern "C" decltype(nghttp2_session_get_stream_user_data)
@@ -229,6 +231,10 @@ DEFINE_CHECKED_WRAPPER(nghttp2_session_get_stream_effective_local_window_size,
                        (nghttp2_session * session, int32_t stream_id),
                        (session, stream_id))
 DEFINE_CHECKED_WRAPPER(nghttp2_session_get_stream_effective_recv_data_length,
+                       (nghttp2_session * session, int32_t stream_id),
+                       (session, stream_id))
+// -1 means the stream does not exist, not that the session is poisoned.
+DEFINE_CHECKED_WRAPPER(nghttp2_session_get_stream_local_close,
                        (nghttp2_session * session, int32_t stream_id),
                        (session, stream_id))
 DEFINE_CHECKED_WRAPPER(nghttp2_session_get_stream_remote_window_size,
