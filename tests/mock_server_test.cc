@@ -3282,7 +3282,21 @@ void TestDohSslCtxCallbackReachesInternalHandle() {
 /// backend reaches its pending state, then releases it to complete normally.
 #if defined(CURL_FUZZER_HAS_ECH) && !defined(OPENSSL_NO_ECH)
 void TestDohHttpsRrDelaysEchUntilRecordArrives() {
+  // curl's DNS filter also waits briefly for HTTPS service information. Make
+  // its debug-only delay expire immediately so the TLS filter sees the record
+  // pending, without introducing a wall-clock wait into this test.
+  const char *const old_delay = std::getenv("CURL_DBG_HE_AAAA_AWAIT_MS");
+  const bool had_delay = old_delay != nullptr;
+  const std::string saved_delay = had_delay ? old_delay : "";
+  Expect(setenv("CURL_DBG_HE_AAAA_AWAIT_MS", "0", 1) == 0,
+         "could not override the DNS resolution delay");
   const DohHttpsRrRunResult result = RunDohHttpsRrScenario(true);
+  if (had_delay) {
+    (void)setenv("CURL_DBG_HE_AAAA_AWAIT_MS", saved_delay.c_str(), 1);
+  } else {
+    (void)unsetenv("CURL_DBG_HE_AAAA_AWAIT_MS");
+  }
+
   Expect(result.code == CURLE_OK && result.httpsrr_answer_count != 0,
          "ECH transfer did not complete after its deferred HTTPS record");
   Expect(result.trace.find("need HTTPS-RR, delaying connect") !=
