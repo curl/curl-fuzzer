@@ -164,6 +164,8 @@ extern "C" decltype(nghttp2_session_want_write)
 extern "C" decltype(nghttp2_submit_goaway) __real_nghttp2_submit_goaway;
 extern "C" decltype(nghttp2_submit_ping) __real_nghttp2_submit_ping;
 extern "C" decltype(nghttp2_submit_priority) __real_nghttp2_submit_priority;
+extern "C" decltype(nghttp2_submit_priority_update)
+    __real_nghttp2_submit_priority_update;
 extern "C" decltype(nghttp2_submit_request) __real_nghttp2_submit_request;
 extern "C" decltype(nghttp2_submit_rst_stream) __real_nghttp2_submit_rst_stream;
 extern "C" decltype(nghttp2_submit_settings) __real_nghttp2_submit_settings;
@@ -286,6 +288,11 @@ DEFINE_RESULT_WRAPPER(nghttp2_submit_priority,
                        int32_t stream_id,
                        const nghttp2_priority_spec *priority_spec),
                       (session, flags, stream_id, priority_spec))
+DEFINE_RESULT_WRAPPER(nghttp2_submit_priority_update,
+                      (nghttp2_session * session, uint8_t flags,
+                       int32_t stream_id, const uint8_t *field_value,
+                       size_t field_value_len),
+                      (session, flags, stream_id, field_value, field_value_len))
 DEFINE_RESULT_WRAPPER(nghttp2_submit_request,
                       (nghttp2_session * session,
                        const nghttp2_priority_spec *priority_spec,
