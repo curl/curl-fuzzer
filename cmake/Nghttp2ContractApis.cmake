@@ -23,6 +23,7 @@ set(NGHTTP2_CONTRACT_WRAPPED_APIS
     nghttp2_submit_goaway
     nghttp2_submit_ping
     nghttp2_submit_priority
+    nghttp2_submit_priority_update
     nghttp2_submit_request
     nghttp2_submit_rst_stream
     nghttp2_submit_settings

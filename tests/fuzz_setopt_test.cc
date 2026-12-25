@@ -106,6 +106,10 @@ bool EveryCatalogEntryIsSelectable() {
 }
 
 bool SeedCorpusCoversCatalog() {
+  // The checked-in seeds use literal ordinals, not selectors reduced modulo a
+  // particular libcurl version's catalog size. New numeric options can be
+  // inserted anywhere in the runtime catalog without remapping these seeds.
+  constexpr std::size_t kSeededOrdinals = 141;
   constexpr const char *kSeedNames[] = {
       "ordinals_000_062",
       "ordinals_063_125",
@@ -131,12 +135,20 @@ bool SeedCorpusCoversCatalog() {
     if (!Expect(records.size() <= setopt_fuzzer::kMaxRecords,
                 "a setopt seed exceeds the record limit"))
       return false;
-    for (const auto &record : records) {
+    for (std::size_t index = 0; index < records.size(); ++index) {
+      const auto &record = records[index];
       if (!Expect(ordinal < options.size(),
                   "the setopt corpus contains an extra record"))
         return false;
-      if (!Expect(record.option.id == options[ordinal].id,
+      const std::size_t offset = index * setopt_fuzzer::kRecordSize;
+      const std::uint16_t selector =
+          static_cast<std::uint16_t>(bytes[offset]) |
+          static_cast<std::uint16_t>(bytes[offset + 1]) << 8;
+      if (!Expect(selector == ordinal,
                   "the setopt corpus skipped a catalog ordinal"))
+        return false;
+      if (!Expect(record.option.id == options[ordinal].id,
+                  "the setopt corpus selected the wrong catalog option"))
         return false;
       if (!Expect(record.option.type == options[ordinal].type,
                   "the setopt corpus changed a catalog type"))
@@ -149,8 +161,10 @@ bool SeedCorpusCoversCatalog() {
     }
   }
 
-  return Expect(ordinal == options.size(),
-                "the setopt corpus does not cover the complete catalog");
+  // EveryCatalogEntryIsSelectable() also checks options added after the seeds
+  // were written; do not make the static corpus depend on curl's exact version.
+  return Expect(ordinal == kSeededOrdinals,
+                "the setopt corpus changed its seeded catalog coverage");
 }
 
 bool DecoderIsBounded() {

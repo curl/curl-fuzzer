@@ -743,6 +743,15 @@ bool DohHttpsRrMockServer::CompleteRequest(DohConnection* connection) {
 
   if (response_mode_ == curl::fuzzer::proto::DOH_RESPONSE_MODE_TRANSPORT_ERROR) {
     ++doh_request_count_;
+    if (connection->tls != nullptr) {
+      // No HTTP response is sent, but end the TLS session cleanly. An abrupt
+      // socket close makes OpenSSL report SSL_ERROR_SSL; curl may then try to
+      // shut down that already-fatal SSL object while discarding the DoH probe.
+      connection->tls->ShutdownWrite();
+      // Retain the peer for nonblocking shutdown progress, and do not count
+      // the same complete request again on the next drive turn.
+      return true;
+    }
     CloseConnection(connection);
     return false;
   }

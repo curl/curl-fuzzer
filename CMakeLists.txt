@@ -1577,7 +1577,9 @@ if(BUILD_TESTING)
             http3_ngtcp2_external)
         add_test(NAME ngtcp2_contract_shim_test
             COMMAND ngtcp2_contract_shim_test)
-        set_tests_properties(ngtcp2_contract_shim_test PROPERTIES TIMEOUT 5)
+        # Each negative case forks an ASan-instrumented child. Their cumulative
+        # startup cost can exceed five seconds on a slower local/CI runner.
+        set_tests_properties(ngtcp2_contract_shim_test PROPERTIES TIMEOUT 15)
         add_dependencies(fuzzer_unit_tests ngtcp2_contract_shim_test)
     endif()
 endif()
