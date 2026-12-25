@@ -1199,6 +1199,11 @@ struct TlsTransferResult {
   std::string ech_outer_name;
 };
 
+// The fuzz targets use 200 ms for both the transfer and connection timeouts.
+// TLS integration tests can perform several certificate checks, handshakes, or
+// large encrypted writes under sanitizers; their drive-loop caps still apply.
+constexpr long kTlsIntegrationTimeoutMs = 1000;
+
 /// Add a typed option without spelling protobuf oneof plumbing in each TLS
 /// regression. The runtime still consumes it through ApplySetOption.
 void AddBoolOption(Scenario *scenario,
@@ -1241,6 +1246,10 @@ WssTransferResult DriveWssScenario(const Scenario &scenario) {
   Expect(easy != nullptr, "WSS test could not allocate an easy handle");
   connect_to = proto_fuzzer::ApplyBaselineOptions(
       easy.get(), curl::fuzzer::proto::SCHEME_WSS);
+  (void)curl_easy_setopt(easy.get(), CURLOPT_TIMEOUT_MS,
+                         kTlsIntegrationTimeoutMs);
+  (void)curl_easy_setopt(easy.get(), CURLOPT_CONNECTTIMEOUT_MS,
+                         kTlsIntegrationTimeoutMs);
   const std::string url = "wss://" + scenario.host_path();
   Expect(curl_easy_setopt(easy.get(), CURLOPT_URL, url.c_str()) == CURLE_OK,
          "WSS test could not set its URL");
@@ -1428,6 +1437,9 @@ TlsTransferResult DriveTlsScenario(const Scenario &scenario) {
   Expect(transfer.Initialize(), "TLS test could not allocate an easy handle");
   CURL *easy = transfer.easy();
   transfer.ApplyBaseline(scenario);
+  (void)curl_easy_setopt(easy, CURLOPT_TIMEOUT_MS, kTlsIntegrationTimeoutMs);
+  (void)curl_easy_setopt(easy, CURLOPT_CONNECTTIMEOUT_MS,
+                         kTlsIntegrationTimeoutMs);
   const std::string url = "https://" + scenario.host_path();
   curl_easy_setopt(easy, CURLOPT_URL, url.c_str());
 
@@ -2172,6 +2184,9 @@ void TestH2ProxyCarriesAnHttpOriginResponse() {
          "HTTP/2 proxy test could not allocate an easy handle");
   proto_fuzzer::CurlSlistPtr connect_to = proto_fuzzer::ApplyBaselineOptions(
       easy, curl::fuzzer::proto::SCHEME_HTTP);
+  (void)curl_easy_setopt(easy, CURLOPT_TIMEOUT_MS, kTlsIntegrationTimeoutMs);
+  (void)curl_easy_setopt(easy, CURLOPT_CONNECTTIMEOUT_MS,
+                         kTlsIntegrationTimeoutMs);
   curl_easy_setopt(easy, CURLOPT_URL, "http://origin.test/h2-proxy");
 
   std::string response;
@@ -3140,6 +3155,10 @@ DohHttpsRrRunResult RunDohHttpsRrScenario(
          "DoH HTTPS-RR test could not allocate an easy handle");
   proto_fuzzer::CurlSlistPtr connect_to = proto_fuzzer::ApplyBaselineOptions(
       easy, curl::fuzzer::proto::SCHEME_HTTPS);
+  // Several DoH TLS probes precede the outer H2 transfer.
+  (void)curl_easy_setopt(easy, CURLOPT_TIMEOUT_MS, kTlsIntegrationTimeoutMs);
+  (void)curl_easy_setopt(easy, CURLOPT_CONNECTTIMEOUT_MS,
+                         kTlsIntegrationTimeoutMs);
   const std::string url = "https://" + scenario.host_path();
   curl_easy_setopt(easy, CURLOPT_URL, url.c_str());
   // The resolver lane removes the wildcard override so curl must resolve the
