@@ -196,8 +196,35 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.BuildFuzzers.outputs.matrix) }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 5
+      # Bound each attempt so a stalled download can be retried within the
+      # job timeout. Only the first two attempts may fail without failing CI.
+      - name: Download fuzzer shard (attempt 1 of 3)
+        id: download-shard
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          name: fuzz-shard-${{ matrix.shard }}
+          path: fuzz-shards
+      - name: Clear incomplete fuzzer shard before attempt 2
+        if: ${{ !cancelled() && steps.download-shard.outcome == 'failure' }}
+        run: rm -rf -- fuzz-shards
+      - name: Download fuzzer shard (attempt 2 of 3)
+        id: download-shard-retry
+        if: ${{ !cancelled() && steps.download-shard.outcome == 'failure' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          name: fuzz-shard-${{ matrix.shard }}
+          path: fuzz-shards
+      - name: Clear incomplete fuzzer shard before attempt 3
+        if: ${{ !cancelled() && steps.download-shard-retry.outcome == 'failure' }}
+        run: rm -rf -- fuzz-shards
+      - name: Download fuzzer shard (attempt 3 of 3)
+        if: ${{ !cancelled() && steps.download-shard-retry.outcome == 'failure' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 2
         with:
           name: fuzz-shard-${{ matrix.shard }}
           path: fuzz-shards
